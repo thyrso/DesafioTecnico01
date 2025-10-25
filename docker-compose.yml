@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: ratelimiter-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - ratelimiter-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ratelimiter-app
+    ports:
+      - "8080:8080"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      - REDIS_DB=0
+      - RATE_LIMIT_IP=5
+      - RATE_LIMIT_IP_BLOCK_DURATION=300
+      - RATE_LIMIT_TOKEN_DEFAULT=10
+      - RATE_LIMIT_TOKEN_BLOCK_DURATION=300
+      - TOKEN_abc123=100
+      - TOKEN_xyz789=50
+      - SERVER_PORT=8080
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - ratelimiter-network
+
+networks:
+  ratelimiter-network:
+    driver: bridge
